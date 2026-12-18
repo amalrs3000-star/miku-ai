@@ -12,7 +12,9 @@
 
 ## Demo
 
-Run the studio locally at [localhost:5173](http://localhost:5173).
+Public deployment pending. Follow the hosting setup below to obtain a live URL.
+
+For local development, open http://localhost:5173 after starting both services.
 
 <!-- Add your public deployment URL here when available. -->
 
@@ -71,6 +73,14 @@ From the repository root in the second terminal run
     npm run dev
 
 Open http://localhost:5173. The frontend defaults to the API at http://127.0.0.1:8000/api/v1. You can override this with `VITE_API_BASE_URL` in a frontend environment file.
+
+## Hosting
+
+Deploy the repository root to Vercel as a Vite project. Deploy `backend` to Render as a Python web service using `render.yaml` or the commands in that file.
+
+Set `WAVESPEED_API_KEY` and a long random `MIKU_ACCESS_TOKEN` in Render. Set `CORS_ORIGINS` to the Vercel site URL. Set `VITE_API_BASE_URL` in Vercel to the Render URL followed by `/api/v1`, then redeploy the frontend.
+
+The hosted studio requires the owner token in Settings for generation and history. Free Render storage is temporary, so SQLite history can reset on restart. Add the public URL to the Demo section after deployment.
 
 ## Configuration
 

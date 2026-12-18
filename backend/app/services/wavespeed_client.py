@@ -1,0 +1,73 @@
+import re
+import time
+from urllib.parse import urlparse
+
+import httpx
+
+from app.core.config import settings
+
+BASE_URL = "https://api.wavespeed.ai/api/v3"
+IMAGE_MODEL = "wavespeed-ai/flux-dev"
+VIDEO_MODEL = "wavespeed-ai/cinematic-video-generator"
+TRANSIENT = {429, 500, 502, 503, 504}
+
+
+class ProviderError(Exception):
+    def __init__(self, message: str, transient: bool = False):
+        super().__init__(message)
+        self.transient = transient
+
+
+class WaveSpeedClient:
+    def __init__(self):
+        self.headers = {"Authorization": f"Bearer {settings.wavespeed_api_key}"}
+
+    def _request(self, method: str, path: str, payload=None) -> dict:
+        try:
+            with httpx.Client(timeout=30, follow_redirects=False) as client:
+                response = client.request(method, BASE_URL + "/" + path, headers=self.headers, json=payload)
+        except httpx.RequestError:
+            message = ("Submission outcome is uncertain. Check WaveSpeed history before retrying."
+                       if method == "POST" else "WaveSpeed is temporarily unreachable.")
+            raise ProviderError(message, transient=method == "GET") from None
+        if not response.is_success:
+            raise ProviderError(f"WaveSpeed returned HTTP {response.status_code}.",
+                                transient=response.status_code in TRANSIENT)
+        try:
+            body = response.json()
+            if body.get("code", 200) != 200:
+                raise ValueError()
+            data = body["data"]
+            if not isinstance(data, dict):
+                raise ValueError()
+            return data
+        except (ValueError, KeyError, AttributeError):
+            message = ("Invalid submission response. Check WaveSpeed history before retrying."
+                       if method == "POST" else "Invalid WaveSpeed result response.")
+            raise ProviderError(message) from None
+
+    def submit(self, model: str, payload: dict) -> dict:
+        if model not in (IMAGE_MODEL, VIDEO_MODEL):
+            raise ValueError("Unsupported model")
+        data = self._request("POST", model, payload)
+        if not isinstance(data.get("id"), str) or not re.fullmatch(r"[A-Za-z0-9_-]+", data["id"]):
+            raise ProviderError("Missing prediction ID. Check WaveSpeed history before retrying.")
+        return data
+
+    def result(self, prediction_id: str) -> dict:
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", prediction_id):
+            raise ProviderError("Invalid prediction ID.")
+        for attempt in range(3):
+            try:
+                return self._request("GET", f"predictions/{prediction_id}/result")
+            except ProviderError as exc:
+                if not exc.transient or attempt == 2:
+                    raise
+                time.sleep(2 ** (attempt + 1))
+
+
+def media_urls(outputs) -> list[str]:
+    if not isinstance(outputs, list):
+        return []
+    return [value for value in outputs if isinstance(value, str)
+            and urlparse(value).scheme == "https" and urlparse(value).netloc]

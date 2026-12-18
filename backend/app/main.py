@@ -17,7 +17,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title=settings.app_name, version="0.2.0", lifespan=lifespan)
 origins = [origin.strip() for origin in settings.cors_origins.split(",") if origin.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=True,
-                   allow_methods=["GET", "POST", "DELETE"], allow_headers=["Content-Type"])
+                   allow_methods=["GET", "POST", "DELETE"], allow_headers=["Content-Type", "X-Miku-Token"])
 app.include_router(router, prefix="/api/v1")
 
 

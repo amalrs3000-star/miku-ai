@@ -1,17 +1,49 @@
-# Miku AI
+<div align="center">
+  <img src="public/miku-banner.svg" alt="Miku AI Creative Studio" width="100%" />
+  <p><strong>Text to Image · Text to Video · Creative Templates</strong></p>
+  <p>
+    <img alt="React" src="https://img.shields.io/badge/React-202038?style=flat&logo=react&logoColor=71EAD6" />
+    <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-302057?style=flat&logo=typescript&logoColor=white" />
+    <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-174A46?style=flat&logo=fastapi&logoColor=white" />
+    <img alt="SQLite" src="https://img.shields.io/badge/SQLite-302057?style=flat&logo=sqlite&logoColor=white" />
+    <img alt="MIT" src="https://img.shields.io/badge/License-MIT-6845A3?style=flat" />
+  </p>
+</div>
 
-Miku AI is a creative studio for generating images and videos from text prompts. It connects a React interface to a FastAPI service using WaveSpeed AI and stores generation history in SQLite.
+## Demo
 
-## Features
+Run the studio locally at [localhost:5173](http://localhost:5173).
 
-- Text to image and text to video generation
-- Generation status, previews, and library
-- Visual templates with ready-to-use prompts
-- Server-side WaveSpeed authentication
+<!-- Add your public deployment URL here when available. -->
 
-## Technology
+## About
 
-React, TypeScript, Vite, FastAPI, Python, SQLite, and WaveSpeed AI.
+Miku AI is a full stack creative studio that turns text prompts into images and videos through WaveSpeed AI. The studio includes a visual template gallery and a library for reviewing generation results.
+
+## Studio features
+
+- **Text to image** with aspect ratio and seed controls
+- **Text to video** with duration and frame options
+- **Generation library** with status, previews, and playback
+- **Visual templates** with reusable prompts
+- **Backend integration** with server-side credentials and SQLite history
+
+## Template gallery
+
+<p>
+  <img src="public/templates/neon.jpg" width="32%" alt="Neon Shinjuku" />
+  <img src="public/templates/mountain.jpg" width="32%" alt="Alpine lake" />
+  <img src="public/templates/flower.jpg" width="32%" alt="Flower macro" />
+</p>
+<p>
+  <img src="public/templates/coffee.jpg" width="32%" alt="Morning coffee" />
+  <img src="public/templates/dusk.jpg" width="32%" alt="Lake at dusk" />
+  <img src="public/templates/earth.jpg" width="32%" alt="Earth from space" />
+</p>
+
+## Architecture
+
+The React and Vite frontend calls the FastAPI backend. The backend submits requests to WaveSpeed, tracks prediction status, and saves history in SQLite.
 
 ## Run locally
 

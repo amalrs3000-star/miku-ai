@@ -12,11 +12,11 @@
 
 ## Demo
 
-Public deployment pending. Follow the hosting setup below to obtain a live URL.
+[**Open Miku AI Studio**](https://miku-ai-829p.onrender.com)
 
 For local development, open http://localhost:5173 after starting both services.
 
-<!-- Add your public deployment URL here when available. -->
+
 
 ## About
 
@@ -76,11 +76,11 @@ Open http://localhost:5173. The frontend defaults to the API at http://127.0.0.1
 
 ## Hosting
 
-Deploy the repository root to Vercel as a Vite project. Deploy `backend` to Render as a Python web service using `render.yaml` or the commands in that file.
+The live frontend is a Render static site built from the repository root with `npm install && npm run build`, publishing `dist`. The backend is a Render Python web service built from `backend` using the commands in `render.yaml`.
 
-Set `WAVESPEED_API_KEY` and a long random `MIKU_ACCESS_TOKEN` in Render. Set `CORS_ORIGINS` to the Vercel site URL. Set `VITE_API_BASE_URL` in Vercel to the Render URL followed by `/api/v1`, then redeploy the frontend.
+Set `WAVESPEED_API_KEY` and a long random `MIKU_ACCESS_TOKEN` in Render. Set `MIKU_REQUIRE_TOKEN=true` and `CORS_ORIGINS` to the frontend URL. Set `VITE_API_BASE_URL` on the static site to the backend URL followed by `/api/v1`, then redeploy. Configure a rewrite from `/*` to `/index.html` for client-side routes.
 
-The hosted studio requires the owner token in Settings for generation and history. Free Render storage is temporary, so SQLite history can reset on restart. Add the public URL to the Demo section after deployment.
+The hosted studio requires the owner token in Settings for generation and history. Free Render storage is temporary, so SQLite history can reset on restart.
 
 ## Configuration
 

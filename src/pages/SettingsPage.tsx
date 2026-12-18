@@ -6,6 +6,7 @@ import { controlClass } from "../components/ui/styles.ts";
 export function SettingsPage() {
   const { displayName, setDisplayName, clearDrafts, drafts, notify } = useStudio();
   const [name, setName] = useState(displayName);
+  const [token, setToken] = useState(() => sessionStorage.getItem("miku.accessToken") || "");
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-6 md:px-6">
@@ -15,6 +16,17 @@ export function SettingsPage() {
           Preferences stay in this browser. There is no account record yet.
         </p>
       </div>
+      <section className="rounded-3xl border border-white/10 bg-panel/80 p-5">
+        <h3 className="font-medium">Studio access</h3>
+        <p className="mt-1 text-sm text-white/60">Enter the owner access token if your hosted studio requires one.</p>
+        <input type="password" autoComplete="off" className={`${controlClass} mt-4`} value={token}
+          onChange={event => setToken(event.target.value)} />
+        <Button className="mt-4" onClick={() => {
+          if (token.trim()) sessionStorage.setItem("miku.accessToken", token.trim());
+          else sessionStorage.removeItem("miku.accessToken");
+          notify("Studio access saved for this browser session. Refresh to load history.");
+        }}>Save access</Button>
+      </section>
       <section className="rounded-3xl border border-white/10 bg-panel/80 p-5">
         <h3 className="font-medium">Display name</h3>
         <p className="mt-1 text-sm text-white/50">Shown in the studio header. Not a login.</p>

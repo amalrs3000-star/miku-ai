@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from app.core.config import settings
 from app.db import get_db
 from app.services.wavespeed_client import (
-    IMAGE_MODEL, VIDEO_MODEL, ProviderError, WaveSpeedClient, media_urls,
+    IMAGE_MODEL, VIDEO_MODEL, ProviderError, WaveSpeedClient, media_urls, provider_error_message,
 )
 
 SIZES = {"1:1": (1024, 1024), "16:9": (1024, 576), "9:16": (576, 1024),
@@ -42,7 +42,7 @@ def apply_result(generation_id, data):
             update(generation_id, status="completed", result_url=outputs[0],
                    outputs_json=json.dumps(outputs), error=None)
     elif status in {"failed", "cancelled", "timeout", "deleted"}:
-        update(generation_id, status="failed", error=f"WaveSpeed generation {status}.")
+        update(generation_id, status="failed", error=provider_error_message(200, data))
     else:
         update(generation_id, status="processing", error=None)
 

@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+import httpx
 from pathlib import Path
 from unittest.mock import patch
 
@@ -8,7 +9,7 @@ from fastapi.testclient import TestClient
 from app.core.config import settings
 from app.api import routes
 from app.main import app
-from app.services.wavespeed_client import ProviderError, IMAGE_MODEL, VIDEO_MODEL
+from app.services.wavespeed_client import ProviderError, WaveSpeedClient, IMAGE_MODEL, VIDEO_MODEL
 
 
 class GenerationTests(unittest.TestCase):
@@ -76,6 +77,21 @@ class GenerationTests(unittest.TestCase):
     def test_public_generation_can_be_disabled(self):
         with patch.multiple(settings, public_generation=False, access_token="owner-token"):
             self.assertEqual(self.client.post("/api/v1/generations/image", json={"prompt": "A garden"}).status_code, 401)
+
+    @patch("app.services.wavespeed_client.httpx.Client")
+    def test_video_credit_error_is_actionable_and_redacted(self, client):
+        client.return_value.__enter__.return_value.request.return_value = httpx.Response(
+            400, json={"code": 1407, "message": "Insufficient credits; secret test-key"})
+        with self.assertRaises(ProviderError) as error:
+            WaveSpeedClient().submit(VIDEO_MODEL, {"prompt": "A garden", "duration": 5, "aspect_ratio": "16:9"})
+        self.assertIn("insufficient credits", str(error.exception))
+        self.assertNotIn("test-key", str(error.exception))
+
+    @patch("app.services.wavespeed_client.httpx.Client")
+    def test_flat_submission_response(self, client):
+        client.return_value.__enter__.return_value.request.return_value = httpx.Response(
+            200, json={"id": "pred_123", "status": "created"})
+        self.assertEqual(WaveSpeedClient().submit(VIDEO_MODEL, {"prompt": "A garden"})["id"], "pred_123")
 
     @patch("app.services.generation_service.WaveSpeedClient")
     def test_provider_errors(self, provider):

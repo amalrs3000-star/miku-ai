@@ -6,12 +6,15 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from app.core.config import settings
+from app.api import routes
 from app.main import app
 from app.services.wavespeed_client import ProviderError, IMAGE_MODEL, VIDEO_MODEL
 
 
 class GenerationTests(unittest.TestCase):
     def setUp(self):
+        routes._requests.clear()
+        routes._all_requests.clear()
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.config = patch.multiple(settings, database_path=str(Path(self.temp.name) / "test.db"),
@@ -46,6 +49,33 @@ class GenerationTests(unittest.TestCase):
         settings.wavespeed_api_key = ""
         result = self.client.post("/api/v1/generations/image", json={"prompt": "A garden"}).json()
         self.assertEqual(result["status"], "needs_provider")
+
+    @patch("app.services.generation_service.WaveSpeedClient")
+    def test_guest_access_and_private_history(self, provider):
+        settings.require_token = True
+        settings.access_token = "owner-token"
+        settings.public_generation = True
+        self.addCleanup(setattr, settings, "require_token", False)
+        self.addCleanup(setattr, settings, "access_token", "")
+        self.addCleanup(setattr, settings, "public_generation", True)
+        provider.return_value.submit.return_value = {"id": "pred_123", "status": "created"}
+        job = self.client.post("/api/v1/generations/image", json={"prompt": "A quiet garden"}).json()
+        self.assertEqual(self.client.get(f"/api/v1/generations/{job['id']}").status_code, 200)
+        self.assertEqual(self.client.get("/api/v1/generations").status_code, 401)
+        self.assertEqual(self.client.delete(f"/api/v1/generations/{job['id']}").status_code, 401)
+        self.assertEqual(self.client.get("/api/v1/generations", headers={"X-Miku-Token": "owner-token"}).status_code, 200)
+
+    @patch("app.services.generation_service.WaveSpeedClient")
+    def test_guest_burst_limit(self, provider):
+        provider.return_value.submit.return_value = {"id": "pred_123", "status": "created"}
+        for _ in range(6):
+            self.assertEqual(self.client.post("/api/v1/generations/image", json={"prompt": "A garden"}).status_code, 202)
+        self.assertEqual(self.client.post("/api/v1/generations/image", json={"prompt": "A garden"}).status_code, 429)
+        self.assertEqual(provider.return_value.submit.call_count, 6)
+
+    def test_public_generation_can_be_disabled(self):
+        with patch.multiple(settings, public_generation=False, access_token="owner-token"):
+            self.assertEqual(self.client.post("/api/v1/generations/image", json={"prompt": "A garden"}).status_code, 401)
 
     @patch("app.services.generation_service.WaveSpeedClient")
     def test_provider_errors(self, provider):

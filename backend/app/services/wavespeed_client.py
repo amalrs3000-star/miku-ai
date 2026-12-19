@@ -18,6 +18,29 @@ class ProviderError(Exception):
         self.transient = transient
 
 
+def provider_error_message(status_code: int, body: object) -> str:
+    """Translate provider errors without exposing raw responses or credentials."""
+    data = body if isinstance(body, dict) else {}
+    code = str(data.get("code", ""))
+    message = " ".join(str(data.get(key, "")) for key in ("message", "error")).lower()
+    if code == "1407" or ("credit" in message and any(word in message for word in ("insufficient", "not enough", "balance"))):
+        return "WaveSpeed reports insufficient credits. Check your WaveSpeed balance."
+    if code == "1200":
+        return "WaveSpeed rejected the prompt under its content policy. Try a different prompt."
+    if code in {"1400", "1401"}:
+        return f"WaveSpeed rejected a generation parameter (code {code}). Check the prompt and settings."
+    if code == "4005":
+        return "WaveSpeed could not calculate the model price (code 4005). Check the model or contact WaveSpeed support."
+    if status_code in {401, 403}:
+        return "WaveSpeed denied access. Check the API key and its model permissions."
+    if status_code == 429:
+        return "WaveSpeed rate limit reached. Wait before trying again."
+    suffix = f" (provider code {code})" if re.fullmatch(r"[1-9][0-9]{3}", code) else ""
+    if 200 <= status_code < 300:
+        return f"WaveSpeed generation failed{suffix}. Check WaveSpeed history for details."
+    return f"WaveSpeed returned HTTP {status_code}{suffix}. Check WaveSpeed account history before retrying."
+
+
 class WaveSpeedClient:
     def __init__(self):
         self.headers = {"Authorization": f"Bearer {settings.wavespeed_api_key}"}
@@ -31,13 +54,17 @@ class WaveSpeedClient:
                        if method == "POST" else "WaveSpeed is temporarily unreachable.")
             raise ProviderError(message, transient=method == "GET") from None
         if not response.is_success:
-            raise ProviderError(f"WaveSpeed returned HTTP {response.status_code}.",
+            try:
+                error_body = response.json()
+            except ValueError:
+                error_body = {}
+            raise ProviderError(provider_error_message(response.status_code, error_body),
                                 transient=response.status_code in TRANSIENT)
         try:
             body = response.json()
-            if body.get("code", 200) != 200:
-                raise ValueError()
-            data = body["data"]
+            if body.get("code", 200) not in (0, 200):
+                raise ProviderError(provider_error_message(response.status_code, body))
+            data = body.get("data", body)
             if not isinstance(data, dict):
                 raise ValueError()
             return data

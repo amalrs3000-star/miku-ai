@@ -6,7 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { readDisplayName, writeDisplayName } from "../lib/storage.ts";
+import { readDisplayName, writeDisplayName, readDrafts, writeDrafts } from "../lib/storage.ts";
 import { createGeneration, deleteGeneration, getGeneration, listGenerations } from "../lib/api.ts";
 import type { GenerationDraft } from "../types.ts";
 
@@ -29,12 +29,17 @@ interface StudioContextValue {
 const StudioContext = createContext<StudioContextValue | null>(null);
 
 export function StudioProvider({ children }: { children: ReactNode }) {
-  const [drafts, setDrafts] = useState<GenerationDraft[]>([]);
+  const [ownerSession] = useState(() => Boolean(sessionStorage.getItem("miku.accessToken")));
+  const [drafts, setDrafts] = useState<GenerationDraft[]>(() => ownerSession ? [] : readDrafts());
   useEffect(() => {
+    if (!ownerSession) return;
     let active = true;
     listGenerations().then((items) => { if (active) setDrafts(items); }).catch((error: Error) => { if (active) console.warn(error.message); });
     return () => { active = false; };
-  }, []);
+  }, [ownerSession]);
+  useEffect(() => {
+    if (!ownerSession) writeDrafts(drafts);
+  }, [drafts, ownerSession]);
   useEffect(() => {
     const pending = drafts.filter(item => item.status === "queued" || item.status === "processing");
     if (!pending.length) return;
@@ -78,6 +83,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         setDrafts((current) => [saved, ...current.filter((item) => item.id !== saved.id)].slice(0, 100));
       },
       async removeDraft(id) {
+        if (!ownerSession) {
+          setDrafts(current => current.filter(draft => draft.id !== id));
+          return;
+        }
         try { await deleteGeneration(id); setDrafts((current) => current.filter((draft) => draft.id !== id)); }
         catch (error) { setToasts((current) => [...current, { id: crypto.randomUUID(), message: error instanceof Error ? error.message : "Could not remove request." }]); }
       },
@@ -97,7 +106,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         }, 4200);
       },
     };
-  }, [drafts, displayName, toasts]);
+  }, [drafts, displayName, toasts, ownerSession]);
 
   return <StudioContext.Provider value={value}>{children}</StudioContext.Provider>;
 }

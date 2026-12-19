@@ -17,8 +17,8 @@ export function SettingsPage() {
         </p>
       </div>
       <section className="rounded-3xl border border-white/10 bg-panel/80 p-5">
-        <h3 className="font-medium">Studio access</h3>
-        <p className="mt-1 text-sm text-white/60">Enter the owner access token if your hosted studio requires one.</p>
+        <h3 className="font-medium">Owner access (optional)</h3>
+        <p className="mt-1 text-sm text-white/60">Guests can generate without a token. Owners can enter their token to view server history.</p>
         <input type="password" autoComplete="off" className={`${controlClass} mt-4`} value={token}
           onChange={event => setToken(event.target.value)} />
         <Button className="mt-4" onClick={() => {
@@ -44,8 +44,8 @@ export function SettingsPage() {
       <section className="rounded-3xl border border-white/10 bg-panel/80 p-5">
         <h3 className="font-medium">Local drafts</h3>
         <p className="mt-1 text-sm leading-6 text-white/50">
-          {drafts.length} request{drafts.length === 1 ? "" : "s"} stored in local storage. Clearing them does not delete
-          remote files, because there are none.
+          {drafts.length} request{drafts.length === 1 ? "" : "s"} shown in this session. Clearing this view does not delete
+          generated media from WaveSpeed.
         </p>
         <Button
           variant="danger"
